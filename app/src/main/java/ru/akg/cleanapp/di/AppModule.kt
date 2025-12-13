@@ -16,7 +16,7 @@ val appModule = module {
     // Use Cases
     factory { GetCatsUseCase(get()) }
     factory { GetCatsByIdUseCase(get()) }
-    factory { ToggleLikeUseCase(get()) } // TICKET-001
+    factory { ToggleLikeUseCase(get()) }
 
     // WorkManager
     single { WorkManager.getInstance(androidContext()) }

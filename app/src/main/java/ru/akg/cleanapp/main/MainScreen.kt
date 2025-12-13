@@ -72,7 +72,7 @@ fun ContentState(
     isPlaying: Boolean,
     onPlayPauseClick: (String) -> Unit,
     onElementClick: (String) -> Unit,
-    onToggleLike: (String) -> Unit // TICKET-001
+    onToggleLike: (String) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -88,7 +88,7 @@ fun ContentState(
                 showPauseIcon = showPauseIcon,
                 onPlayClick = { onPlayPauseClick(element.id) },
                 onItemClick = { onElementClick(element.id) },
-                onToggleLike = { onToggleLike(element.id) }, // TICKET-001
+                onToggleLike = { onToggleLike(element.id) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -104,7 +104,6 @@ fun ElementRow(
     onToggleLike: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // TICKET-002: Immersive UI с изображением на фоне
     androidx.compose.material3.Card(
         modifier = modifier,
         elevation = androidx.compose.material3.CardDefaults.cardElevation(4.dp),

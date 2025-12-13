@@ -110,7 +110,7 @@ class MusicWidget : GlanceAppWidget() {
             ) {
                 Text(
                     text = trackTitle,
-                    style = TextStyle(color = ColorProvider(Color.Black)) // TICKET-003: Черный текст на белом фоне
+                    style = TextStyle(color = ColorProvider(Color.Black))
                 )
                 Spacer(GlanceModifier.height(4.dp))
                 Row(

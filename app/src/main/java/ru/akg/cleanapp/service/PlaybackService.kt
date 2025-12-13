@@ -353,9 +353,9 @@ class PlaybackService : MediaSessionService() {
     private fun updateWidgetState(
         isPlaying: Boolean? = null,
         trackTitle: String? = null,
-        imageUrl: String? = null,    // TICKET-003
-        isLiked: Boolean? = null,     // TICKET-003
-        catId: String? = null         // TICKET-003
+        imageUrl: String? = null,
+        isLiked: Boolean? = null,
+        catId: String? = null
     ) {
         CoroutineScope(Dispatchers.IO).launch {
             val context = applicationContext
@@ -368,7 +368,7 @@ class PlaybackService : MediaSessionService() {
                 updateAppWidgetState(context, glanceId) { prefs ->
                     isPlaying?.let { prefs[MusicWidgetState.isPlayingKey] = it }
                     trackTitle?.let { prefs[MusicWidgetState.trackTitleKey] = it }
-                    // TICKET-003: Сохраняем данные текущего кота
+                    // Сохраняем данные текущего кота
                     imageUrl?.let { prefs[MusicWidgetState.imageUrlKey] = it }
                     isLiked?.let { prefs[MusicWidgetState.isLikedKey] = it }
                     catId?.let { prefs[MusicWidgetState.catIdKey] = it }
