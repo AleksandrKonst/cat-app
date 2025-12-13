@@ -1,6 +1,7 @@
 package ru.akg.cleanapp
 
 import android.content.ComponentName
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,6 +34,17 @@ class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
     private var mainViewModel: MainViewModel? = null
 
+    private val catSelectedReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            if (intent?.action == "ru.akg.cleanapp.CAT_SELECTED") {
+                val catId = intent.getStringExtra("CAT_ID")
+                if (catId != null) {
+                    mainViewModel?.updateSelectedCatId(catId)
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -64,6 +76,37 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
 
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            LaunchedEffect(Unit) {
+                                viewModel.playbackEvent.collect { event ->
+                                    when (event) {
+                                        is ru.akg.cleanapp.main.vm.PlaybackEvent.SelectCat -> {
+                                            val serviceIntent = Intent(context, PlaybackService::class.java).apply {
+                                                action = "ACTION_SELECT_CAT"
+                                                putExtra("CAT_ID", event.catId)
+                                                putExtra("CAT_INDEX", event.catIndex)
+                                            }
+                                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                                context.startForegroundService(serviceIntent)
+                                            } else {
+                                                context.startService(serviceIntent)
+                                            }
+                                        }
+                                        is ru.akg.cleanapp.main.vm.PlaybackEvent.UpdateLike -> {
+                                            val serviceIntent = Intent(context, PlaybackService::class.java).apply {
+                                                action = "ACTION_UPDATE_LIKE"
+                                                putExtra("CAT_ID", event.catId)
+                                            }
+                                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                                context.startForegroundService(serviceIntent)
+                                            } else {
+                                                context.startService(serviceIntent)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             MainScreen(
                                 state = mainState,
                                 playerState = playerState,
@@ -90,6 +133,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        val filter = android.content.IntentFilter("ru.akg.cleanapp.CAT_SELECTED")
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
+            catSelectedReceiver,
+            filter,
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        
         val sessionToken = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         controllerFuture = MediaController.Builder(this, sessionToken).buildAsync()
         controllerFuture.addListener({
@@ -107,6 +158,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        try {
+            unregisterReceiver(catSelectedReceiver)
+        } catch (e: Exception) { }
         MediaController.releaseFuture(controllerFuture)
         controller = null
     }

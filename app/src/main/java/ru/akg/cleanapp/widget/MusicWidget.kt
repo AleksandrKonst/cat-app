@@ -40,29 +40,69 @@ class MusicWidget : GlanceAppWidget() {
                 val prefs = currentState<Preferences>()
                 val trackTitle = prefs[MusicWidgetState.trackTitleKey] ?: "Выберите трек"
                 val isPlaying = prefs[MusicWidgetState.isPlayingKey] ?: false
+                val isLiked = prefs[MusicWidgetState.isLikedKey] ?: false
+                val imagePath = prefs[MusicWidgetState.imageUrlKey]
 
-                MusicWidgetContent(trackTitle = trackTitle, isPlaying = isPlaying)
+                MusicWidgetContent(
+                    trackTitle = trackTitle,
+                    isPlaying = isPlaying,
+                    isLiked = isLiked,
+                    imagePath = imagePath
+                )
             }
         }
     }
 
     @Composable
-    private fun MusicWidgetContent(trackTitle: String, isPlaying: Boolean) {
+    private fun MusicWidgetContent(
+        trackTitle: String,
+        isPlaying: Boolean,
+        isLiked: Boolean,
+        imagePath: String?
+    ) {
         val playPauseIcon = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow
+        // Иконка лайка меняется в зависимости от статуса
+        val likeIcon = if (isLiked) R.drawable.ic_favorite else R.drawable.ic_favorite_border
 
         Row(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(ImageProvider(R.drawable.ic_launcher_background))
+                .background(ColorProvider(Color.White))
                 .cornerRadius(16.dp)
                 .padding(8.dp),
             verticalAlignment = Alignment.Vertical.CenterVertically
         ) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_launcher_foreground),
-                contentDescription = "Album Art",
-                modifier = GlanceModifier.size(64.dp)
-            )
+            // Картинка котика в круге!
+            if (imagePath != null && imagePath.isNotEmpty()) {
+                val imageFile = java.io.File(imagePath)
+                if (imageFile.exists()) {
+                    val bitmap = android.graphics.BitmapFactory.decodeFile(imagePath)
+                    Image(
+                        provider = ImageProvider(bitmap),
+                        contentDescription = "Cat Album Art",
+                        modifier = GlanceModifier
+                            .size(64.dp)
+                            .cornerRadius(32.dp),
+                        contentScale = androidx.glance.layout.ContentScale.Crop
+                    )
+                } else {
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_launcher_foreground),
+                        contentDescription = "Album Art",
+                        modifier = GlanceModifier
+                            .size(64.dp)
+                            .cornerRadius(32.dp)
+                    )
+                }
+            } else {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_launcher_foreground),
+                    contentDescription = "Album Art",
+                    modifier = GlanceModifier
+                        .size(64.dp)
+                        .cornerRadius(32.dp)
+                )
+            }
             Spacer(GlanceModifier.width(8.dp))
             Column(
                 modifier = GlanceModifier.defaultWeight(),
@@ -70,7 +110,7 @@ class MusicWidget : GlanceAppWidget() {
             ) {
                 Text(
                     text = trackTitle,
-                    style = TextStyle(color = ColorProvider(Color.White))
+                    style = TextStyle(color = ColorProvider(Color.Black)) // TICKET-003: Черный текст на белом фоне
                 )
                 Spacer(GlanceModifier.height(4.dp))
                 Row(
@@ -83,14 +123,26 @@ class MusicWidget : GlanceAppWidget() {
                         contentDescription = "Play/Pause",
                         modifier = GlanceModifier
                             .size(36.dp)
-                            .clickable(onClick = actionRunCallback<PlayPauseActionCallback>())
+                            .clickable(onClick = actionRunCallback<PlayPauseActionCallback>()),
+                        colorFilter = androidx.glance.ColorFilter.tint(ColorProvider(Color.Black))
                     )
                     Image(
                         provider = ImageProvider(R.drawable.ic_skip_next),
                         contentDescription = "Next",
                         modifier = GlanceModifier
                             .size(36.dp)
-                            .clickable(onClick = actionRunCallback<NextTrackActionCallback>())
+                            .clickable(onClick = actionRunCallback<NextTrackActionCallback>()),
+                        colorFilter = androidx.glance.ColorFilter.tint(ColorProvider(Color.Black))
+                    )
+                    Image(
+                        provider = ImageProvider(likeIcon),
+                        contentDescription = if (isLiked) "Unlike" else "Like",
+                        modifier = GlanceModifier
+                            .size(36.dp)
+                            .clickable(onClick = actionRunCallback<ToggleLikeActionCallback>()),
+                        colorFilter = androidx.glance.ColorFilter.tint(
+                            ColorProvider(if (isLiked) Color.Red else Color.Gray)
+                        )
                     )
                 }
             }

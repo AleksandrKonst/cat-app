@@ -42,7 +42,7 @@ fun MainScreen(
         when (state) {
             is MainState.Content -> ContentState(
                 list = state.list,
-                currentTrackIndex = playerState.currentTrackIndex,
+                selectedCatId = playerState.selectedCatId,
                 isPlaying = playerState.isPlaying,
                 onPlayPauseClick = onPlayPauseClick,
                 onElementClick = onElementClick,
@@ -68,7 +68,7 @@ fun ErrorState(message: String) {
 @Composable
 fun ContentState(
     list: List<ListElementEntity>,
-    currentTrackIndex: Int,
+    selectedCatId: String?,
     isPlaying: Boolean,
     onPlayPauseClick: (String) -> Unit,
     onElementClick: (String) -> Unit,
@@ -79,13 +79,9 @@ fun ContentState(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
     ) {
-        // Используем itemsIndexed, чтобы сопоставить индекс списка с индексом плеера
         itemsIndexed(list) { index, element ->
-            // Логика отображения: так как треков всего 2, мы используем остаток от деления.
-            // Элементы 0, 2, 4... управляют треком 1 (индекс 0)
-            // Элементы 1, 3, 5... управляют треком 2 (индекс 1)
-            val isLinkedToCurrentTrack = (index % 2 == currentTrackIndex)
-            val showPauseIcon = isLinkedToCurrentTrack && isPlaying
+            val isSelected = (element.id == selectedCatId)
+            val showPauseIcon = isSelected && isPlaying
 
             ElementRow(
                 element = element,
@@ -228,11 +224,11 @@ fun ContentStatePreview() {
     CleanAppTheme {
         ContentState(
             list = sampleDataForPreview,
-            currentTrackIndex = 0,
+            selectedCatId = "1",
             isPlaying = true,
             onPlayPauseClick = {},
             onElementClick = {},
-            onToggleLike = {} // TICKET-001
+            onToggleLike = {}
         )
     }
 }
