@@ -1,20 +1,17 @@
 package ru.akg.cleanapp.main
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
@@ -22,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -109,59 +105,111 @@ fun ElementRow(
     showPauseIcon: Boolean,
     onPlayClick: () -> Unit,
     onItemClick: () -> Unit,
-    onToggleLike: () -> Unit, // TICKET-001
+    onToggleLike: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // TICKET-002: Immersive UI с изображением на фоне
     androidx.compose.material3.Card(
         modifier = modifier,
         elevation = androidx.compose.material3.CardDefaults.cardElevation(4.dp),
-        onClick = onItemClick // Клик по карточке ведет к навигации
+        onClick = onItemClick
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxWidth()
+                .height(120.dp) // Фиксированная высота для красивого отображения
         ) {
-            // Отдельная кнопка Play/Pause
-            androidx.compose.material3.IconButton(
-                onClick = onPlayClick, // Клик по кнопке управляет музыкой
-                modifier = Modifier.size(48.dp)
-            ) {
-                androidx.compose.material3.Icon(
-                    painter = androidx.compose.ui.res.painterResource(
-                        id = if (showPauseIcon) ru.akg.cleanapp.R.drawable.ic_pause 
-                        else ru.akg.cleanapp.R.drawable.ic_play_arrow
-                    ),
-                    contentDescription = "Play/Pause",
-                    tint = androidx.compose.material3.MaterialTheme.colorScheme.primary
+            // Изображение котика на весь фон
+            AsyncImage(
+                model = element.image,
+                contentDescription = "Album Art",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                placeholder = androidx.compose.ui.res.painterResource(
+                    id = ru.akg.cleanapp.R.drawable.ic_launcher_foreground
+                ),
+                error = androidx.compose.ui.res.painterResource(
+                    id = ru.akg.cleanapp.R.drawable.ic_launcher_foreground
                 )
+            )
+
+            // Scrim
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Black.copy(alpha = 0.5f), // Темнее
+                                Color.Black.copy(alpha = 0.7f)  // Темнее
+                            )
+                        )
+                    )
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = 32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.IconButton(
+                    onClick = onPlayClick,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(
+                            color = Color.White,
+                            shape = androidx.compose.foundation.shape.CircleShape
+                        )
+                ) {
+                    androidx.compose.material3.Icon(
+                        painter = androidx.compose.ui.res.painterResource(
+                            id = if (showPauseIcon) ru.akg.cleanapp.R.drawable.ic_pause
+                            else ru.akg.cleanapp.R.drawable.ic_play_arrow
+                        ),
+                        contentDescription = "Play/Pause",
+                        tint = Color.Black,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(16.dp))
-            // Текст и картинка
-            Column(modifier = Modifier.weight(1f)) {
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.BottomStart
+            ) {
                 Text(
                     text = element.title,
-                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium
+                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                    color = Color.White,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                 )
-                // AsyncImage можно добавить сюда же, как в прошлых лабах
             }
-            // TICKET-001: Кнопка Лайк
-            androidx.compose.material3.IconButton(
-                onClick = onToggleLike,
-                modifier = Modifier.size(48.dp)
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp),
+                contentAlignment = Alignment.TopEnd
             ) {
-                androidx.compose.material3.Icon(
-                    imageVector = if (element.like) 
-                        androidx.compose.material.icons.Icons.Default.Favorite 
-                    else 
-                        androidx.compose.material.icons.Icons.Default.FavoriteBorder,
-                    contentDescription = "Toggle Favorite",
-                    tint = if (element.like) 
-                        androidx.compose.ui.graphics.Color.Red 
-                    else 
-                        androidx.compose.material3.MaterialTheme.colorScheme.onSurface
-                )
+                androidx.compose.material3.IconButton(
+                    onClick = onToggleLike,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    androidx.compose.material3.Icon(
+                        imageVector = if (element.like)
+                            androidx.compose.material.icons.Icons.Default.Favorite
+                        else
+                            androidx.compose.material.icons.Icons.Default.FavoriteBorder,
+                        contentDescription = "Toggle Favorite",
+                        tint = if (element.like)
+                            Color.Red
+                        else
+                           Color.White
+                    )
+                }
             }
         }
     }
