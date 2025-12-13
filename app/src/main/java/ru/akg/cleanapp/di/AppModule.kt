@@ -1,39 +1,35 @@
 package ru.akg.cleanapp.di
 
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
-import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
+import androidx.work.WorkManager
+import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
+import org.koin.androidx.workmanager.dsl.worker
 import org.koin.dsl.module
-import retrofit2.Retrofit
 import ru.akg.cleanapp.details.vm.DetailsViewModel
 import ru.akg.cleanapp.main.vm.MainViewModel
-import ru.akg.data.network.ApiService
-import ru.akg.data.repository.ListRepositoryImpl
-import ru.akg.domain.repository.ListRepository
+import ru.akg.cleanapp.workers.FilterWorker
+import ru.akg.domain.usecase.GetCatsUseCase
+import ru.akg.domain.usecase.GetCatsByIdUseCase
 
 val appModule = module {
+    // Use Cases
+    factory { GetCatsUseCase(get()) }
+    factory { GetCatsByIdUseCase(get()) }
+
+    // WorkManager
+    single { WorkManager.getInstance(androidContext()) }
+
+    // Workers
+    worker { FilterWorker(get(), get(), get()) }
+
     // ViewModels
-    viewModel { MainViewModel(listRepository = get()) }
+    viewModel { MainViewModel(get()) }
 
     viewModel { params ->
         DetailsViewModel(
-            savedStateHandle = params.get(),
-            listRepository = get()
+            getCatsByIdUseCase = get<GetCatsByIdUseCase>(),
+            workManager = get(),
+            savedStateHandle = params.get()
         )
     }
-
-    // Network
-    single<ApiService> {
-        val contentType = "application/json".toMediaType()
-        val json = Json { ignoreUnknownKeys = true }
-        Retrofit.Builder()
-            .baseUrl("https://api.thecatapi.com/")
-            .addConverterFactory(json.asConverterFactory(contentType))
-            .build()
-            .create(ApiService::class.java)
-    }
-
-    // Repository
-    single<ListRepository> { ListRepositoryImpl(apiService = get()) }
 }

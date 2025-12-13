@@ -8,3 +8,4 @@ data class CatImageDto(
     val url: String
 )
 
+

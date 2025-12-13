@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,6 +32,8 @@ import ru.akg.domain.entity.ListElementEntity
 @Composable
 fun MainScreen(
     state: MainState,
+    playerState: ru.akg.cleanapp.main.vm.PlayerState, // Данные из Плеера
+    onPlayPauseClick: (String) -> Unit, // Клик по кнопке Play
     onElementClick: (String) -> Unit
 ) {
     Box(
@@ -40,6 +43,9 @@ fun MainScreen(
         when (state) {
             is MainState.Content -> ContentState(
                 list = state.list,
+                currentTrackIndex = playerState.currentTrackIndex,
+                isPlaying = playerState.isPlaying,
+                onPlayPauseClick = onPlayPauseClick,
                 onElementClick = onElementClick
             )
             is MainState.Error -> ErrorState(message = state.message)
@@ -62,38 +68,77 @@ fun ErrorState(message: String) {
 @Composable
 fun ContentState(
     list: List<ListElementEntity>,
+    currentTrackIndex: Int,
+    isPlaying: Boolean,
+    onPlayPauseClick: (String) -> Unit,
     onElementClick: (String) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
     ) {
-        items(list) { element ->
+        // Используем itemsIndexed, чтобы сопоставить индекс списка с индексом плеера
+        itemsIndexed(list) { index, element ->
+            // Логика отображения: так как треков всего 2, мы используем остаток от деления.
+            // Элементы 0, 2, 4... управляют треком 1 (индекс 0)
+            // Элементы 1, 3, 5... управляют треком 2 (индекс 1)
+            val isLinkedToCurrentTrack = (index % 2 == currentTrackIndex)
+            val showPauseIcon = isLinkedToCurrentTrack && isPlaying
+
             ElementRow(
                 element = element,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onElementClick(element.id) }
-                    .padding(8.dp)
+                showPauseIcon = showPauseIcon,
+                onPlayClick = { onPlayPauseClick(element.id) },
+                onItemClick = { onElementClick(element.id) },
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
 }
 
 @Composable
-fun ElementRow(element: ListElementEntity, modifier: Modifier = Modifier) {
-    Row(
+fun ElementRow(
+    element: ListElementEntity,
+    showPauseIcon: Boolean,
+    onPlayClick: () -> Unit,
+    onItemClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    androidx.compose.material3.Card(
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
+        elevation = androidx.compose.material3.CardDefaults.cardElevation(4.dp),
+        onClick = onItemClick // Клик по карточке ведет к навигации
     ) {
-        AsyncImage(
-            model = element.image,
-            contentDescription = "Element Image",
-            modifier = Modifier.size(64.dp)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column {
-            Text(text = element.title)
+        Row(
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Отдельная кнопка Play/Pause
+            androidx.compose.material3.IconButton(
+                onClick = onPlayClick, // Клик по кнопке управляет музыкой
+                modifier = Modifier.size(48.dp)
+            ) {
+                androidx.compose.material3.Icon(
+                    painter = androidx.compose.ui.res.painterResource(
+                        id = if (showPauseIcon) ru.akg.cleanapp.R.drawable.ic_pause 
+                        else ru.akg.cleanapp.R.drawable.ic_play_arrow
+                    ),
+                    contentDescription = "Play/Pause",
+                    tint = androidx.compose.material3.MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            // Текст и картинка
+            Column {
+                Text(
+                    text = element.title,
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium
+                )
+                // AsyncImage можно добавить сюда же, как в прошлых лабах
+            }
         }
     }
 }
@@ -109,7 +154,13 @@ private val sampleDataForPreview = listOf(
 @Composable
 fun ContentStatePreview() {
     CleanAppTheme {
-        ContentState(list = sampleDataForPreview, onElementClick = {})
+        ContentState(
+            list = sampleDataForPreview,
+            currentTrackIndex = 0,
+            isPlaying = true,
+            onPlayPauseClick = {},
+            onElementClick = {}
+        )
     }
 }
 

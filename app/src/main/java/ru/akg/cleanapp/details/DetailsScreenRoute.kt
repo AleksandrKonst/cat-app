@@ -6,3 +6,4 @@ import ru.akg.cleanapp.navigation.Route
 @Serializable
 data class DetailsScreenRoute(val id: String) : Route
 
+

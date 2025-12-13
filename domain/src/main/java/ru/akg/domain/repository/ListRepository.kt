@@ -1,9 +1,10 @@
 package ru.akg.domain.repository
 
+import kotlinx.coroutines.flow.Flow
 import ru.akg.domain.entity.ListElementEntity
 
 interface ListRepository {
-    suspend fun getElements(): Result<List<ListElementEntity>>
-    suspend fun getElementById(id: String): Result<ListElementEntity>
+    fun getElements(): Flow<List<ListElementEntity>>
+    fun getElement(id: String): Flow<ListElementEntity?>
 }
 

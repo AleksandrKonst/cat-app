@@ -8,3 +8,4 @@ sealed class DetailsState {
     data class Content(val element: ListElementEntity) : DetailsState()
 }
 
+

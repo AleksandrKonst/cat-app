@@ -68,6 +68,7 @@ dependencies {
     // Koin для DI
     implementation(libs.koin.android)
     implementation(libs.koin.compose)
+    implementation(libs.koin.androidx.workmanager)
 
     // Navigation Compose
     implementation(libs.androidx.navigation.compose)
@@ -78,6 +79,18 @@ dependencies {
     // Retrofit with Kotlinx Serialization
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.converter.kotlinx.serialization)
+    
+    // WorkManager
+    implementation(libs.androidx.work.runtime.ktx)
+    
+    // Jetpack Glance для создания виджетов
+    implementation(libs.glance.appwidget)
+    // DataStore для хранения состояния виджета
+    implementation(libs.datastore.preferences)
+    
+    // Media3
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
     
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

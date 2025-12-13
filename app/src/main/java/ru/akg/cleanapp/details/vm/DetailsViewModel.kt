@@ -3,33 +3,89 @@ package ru.akg.cleanapp.details.vm
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.toRoute
+import androidx.work.Constraints
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import ru.akg.cleanapp.details.DetailsScreenRoute
-import ru.akg.domain.entity.ListElementEntity
-import ru.akg.domain.repository.ListRepository
+import ru.akg.cleanapp.workers.KEY_FILTERED_URI
+import ru.akg.cleanapp.workers.KEY_IMAGE_URI
+import ru.akg.domain.usecase.GetCatsByIdUseCase
+import java.util.UUID
 
 class DetailsViewModel(
-    savedStateHandle: SavedStateHandle,
-    private val listRepository: ListRepository
+    private val getCatsByIdUseCase: GetCatsByIdUseCase,
+    private val workManager: WorkManager,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    // Меняем на MutableStateFlow, чтобы иметь возможность обновлять его изнутри
     private val _state = MutableStateFlow<DetailsState>(DetailsState.Loading)
-    val state: StateFlow<DetailsState> get() = _state
+    val state = _state.asStateFlow()
 
     init {
         viewModelScope.launch {
-            val routeInfo = savedStateHandle.toRoute<DetailsScreenRoute>()
-            val elementId = routeInfo.id
-            
-            // Используем новый метод для получения конкретного элемента по ID (в гайде этого нет, но по старому работать не будет)
-            listRepository.getElementById(elementId)
-                .onSuccess { element ->
-                    _state.emit(DetailsState.Content(element))
+            val elementId = savedStateHandle.get<String>("id")
+            if (elementId != null) {
+                getCatsByIdUseCase.execute(elementId).collect { element ->
+                    if (element != null) {
+                        _state.value = DetailsState.Content(element)
+                    } else {
+                        _state.value = DetailsState.Error("Элемент с ID $elementId не найден")
+                    }
                 }
-                .onFailure { error ->
-                    _state.emit(DetailsState.Error(error.localizedMessage ?: "Ошибка загрузки данных"))
+            }
+        }
+    }
+
+    // Метод для запуска фоновой задачи из UI
+    fun applyFilter() {
+        val currentState = _state.value as? DetailsState.Content ?: return
+        val currentImageUri = currentState.element.image
+
+        // 1. Создаем ограничения для задачи
+        val constraints = Constraints.Builder()
+            .setRequiresCharging(true)
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        // 2. Создаем запрос, передавая в него URI картинки и ограничения
+        val filterRequest = OneTimeWorkRequestBuilder<ru.akg.cleanapp.workers.FilterWorker>()
+            .setInputData(workDataOf(KEY_IMAGE_URI to currentImageUri))
+            .setConstraints(constraints)
+            .build()
+
+        // 3. Ставим задачу в очередь
+        workManager.enqueue(filterRequest)
+
+        // 4. Сразу же начинаем отслеживать ее результат
+        observeWorkResult(filterRequest.id)
+    }
+
+    // Метод для отслеживания результата работы Worker'а
+    private fun observeWorkResult(workId: UUID) {
+        viewModelScope.launch {
+            workManager.getWorkInfoByIdFlow(workId)
+                .filterNotNull()
+                .collect { workInfo ->
+                    // Как только работа успешно завершена...
+                    if (workInfo.state == WorkInfo.State.SUCCEEDED) {
+                        // ...получаем URI отфильтрованного изображения...
+                        val filteredUri = workInfo.outputData.getString(KEY_FILTERED_URI)
+                        if (filteredUri != null) {
+                            // ...и обновляем наш State новым элементом
+                            val oldElement = (_state.value as? DetailsState.Content)?.element
+                            if (oldElement != null) {
+                                val newElement = oldElement.copy(image = filteredUri)
+                                _state.value = DetailsState.Content(newElement)
+                            }
+                        }
+                    }
                 }
         }
     }
