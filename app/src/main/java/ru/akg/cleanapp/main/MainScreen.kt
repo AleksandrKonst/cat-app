@@ -1,7 +1,9 @@
 package ru.akg.cleanapp.main
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,7 +36,8 @@ fun MainScreen(
     state: MainState,
     playerState: ru.akg.cleanapp.main.vm.PlayerState, // Данные из Плеера
     onPlayPauseClick: (String) -> Unit, // Клик по кнопке Play
-    onElementClick: (String) -> Unit
+    onElementClick: (String) -> Unit,
+    onToggleLike: (String) -> Unit // Клик по кнопке Лайк
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -46,7 +49,8 @@ fun MainScreen(
                 currentTrackIndex = playerState.currentTrackIndex,
                 isPlaying = playerState.isPlaying,
                 onPlayPauseClick = onPlayPauseClick,
-                onElementClick = onElementClick
+                onElementClick = onElementClick,
+                onToggleLike = onToggleLike
             )
             is MainState.Error -> ErrorState(message = state.message)
             MainState.Loading -> LoadingState()
@@ -71,7 +75,8 @@ fun ContentState(
     currentTrackIndex: Int,
     isPlaying: Boolean,
     onPlayPauseClick: (String) -> Unit,
-    onElementClick: (String) -> Unit
+    onElementClick: (String) -> Unit,
+    onToggleLike: (String) -> Unit // TICKET-001
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -91,6 +96,7 @@ fun ContentState(
                 showPauseIcon = showPauseIcon,
                 onPlayClick = { onPlayPauseClick(element.id) },
                 onItemClick = { onElementClick(element.id) },
+                onToggleLike = { onToggleLike(element.id) }, // TICKET-001
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -103,6 +109,7 @@ fun ElementRow(
     showPauseIcon: Boolean,
     onPlayClick: () -> Unit,
     onItemClick: () -> Unit,
+    onToggleLike: () -> Unit, // TICKET-001
     modifier: Modifier = Modifier
 ) {
     androidx.compose.material3.Card(
@@ -132,12 +139,29 @@ fun ElementRow(
             }
             Spacer(modifier = Modifier.width(16.dp))
             // Текст и картинка
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = element.title,
                     style = androidx.compose.material3.MaterialTheme.typography.titleMedium
                 )
                 // AsyncImage можно добавить сюда же, как в прошлых лабах
+            }
+            // TICKET-001: Кнопка Лайк
+            androidx.compose.material3.IconButton(
+                onClick = onToggleLike,
+                modifier = Modifier.size(48.dp)
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = if (element.like) 
+                        androidx.compose.material.icons.Icons.Default.Favorite 
+                    else 
+                        androidx.compose.material.icons.Icons.Default.FavoriteBorder,
+                    contentDescription = "Toggle Favorite",
+                    tint = if (element.like) 
+                        androidx.compose.ui.graphics.Color.Red 
+                    else 
+                        androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+                )
             }
         }
     }
@@ -159,7 +183,8 @@ fun ContentStatePreview() {
             currentTrackIndex = 0,
             isPlaying = true,
             onPlayPauseClick = {},
-            onElementClick = {}
+            onElementClick = {},
+            onToggleLike = {} // TICKET-001
         )
     }
 }

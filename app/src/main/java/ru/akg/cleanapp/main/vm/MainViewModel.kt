@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.akg.domain.entity.ListElementEntity
 import ru.akg.domain.usecase.GetCatsUseCase
+import ru.akg.domain.usecase.ToggleLikeUseCase
 
 // Расширяем состояние, добавляя информацию о плеере
 data class PlayerState(
@@ -24,7 +25,8 @@ data class PlayerState(
 )
 
 class MainViewModel(
-    private val getCatsUseCase: GetCatsUseCase
+    private val getCatsUseCase: GetCatsUseCase,
+    private val toggleLikeUseCase: ToggleLikeUseCase
 ) : ViewModel() {
     /**
      * StateFlow для состояния UI.
@@ -120,6 +122,12 @@ class MainViewModel(
         viewModelScope.launch {
             // Отправляем событие навигации в канал
             _navigationEvent.send(elementId)
+        }
+    }
+
+    fun onToggleLike(elementId: String) {
+        viewModelScope.launch {
+            toggleLikeUseCase.executeSuspend(elementId)
         }
     }
 }

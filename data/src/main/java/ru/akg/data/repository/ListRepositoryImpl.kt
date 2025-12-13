@@ -5,6 +5,7 @@ import android.util.Log
 import coil.ImageLoader
 import coil.request.ImageRequest
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import ru.akg.data.database.CatCacheEntity
@@ -31,18 +32,20 @@ class ListRepositoryImpl(
             }
             .onStart { // 3. При первой подписке на этот Flow, выполняем этот блок
                 try {
-                    // Пытаемся загрузить свежие данные из сети
-                    val catsFromApi = apiService.getCatImages()
-                    val cacheEntities = catsFromApi.map { dtoToCacheMapper.map(it) }
-                    // И сохраняем их в БД. Room автоматически разошлет
-                    // это обновление всем, кто подписан на getCatsFlow()
-                    catDao.clearAndInsert(cacheEntities)
-                    // НОВАЯ ЛОГИКА: Запускаем pre-fetching картинок
-                    precacheImages(cacheEntities)
+                    val currentCats = catDao.getCatsSync()
+                    
+                    if (currentCats.isEmpty()) {
+                        Log.d("ListRepositoryImpl", "Database is empty, loading from network")
+                        val catsFromApi = apiService.getCatImages()
+                        val cacheEntities = catsFromApi.map { dtoToCacheMapper.map(it) }
+                        catDao.insertCats(cacheEntities)
+                        precacheImages(cacheEntities)
+                    } else {
+
+                        Log.d("ListRepositoryImpl", "Using cached data (${currentCats.size} items)")
+                    }
                 } catch (e: Exception) {
                     Log.e("ListRepositoryImpl", "Network update failed", e)
-                    // Если сеть упала, ничего страшного. Flow продолжит работать,
-                    // отдавая старые данные из кэша.
                 }
             }
     }
@@ -52,6 +55,17 @@ class ListRepositoryImpl(
         // просто берем актуальные данные из кэша.
         return catDao.getCatById(id).map { catFromCache ->
             catFromCache?.let { cacheToDomainMapper.map(it) }
+        }
+    }
+
+    override suspend fun toggleLike(elementId: String) {
+        val currentEntity = catDao.getCatById(elementId)
+            .map { it }
+            .first()
+        
+        currentEntity?.let { entity ->
+            val newLikeStatus = !entity.isLiked
+            catDao.updateLikeStatus(elementId, newLikeStatus)
         }
     }
 

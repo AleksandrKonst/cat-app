@@ -10,11 +10,13 @@ import ru.akg.cleanapp.main.vm.MainViewModel
 import ru.akg.cleanapp.workers.FilterWorker
 import ru.akg.domain.usecase.GetCatsUseCase
 import ru.akg.domain.usecase.GetCatsByIdUseCase
+import ru.akg.domain.usecase.ToggleLikeUseCase
 
 val appModule = module {
     // Use Cases
     factory { GetCatsUseCase(get()) }
     factory { GetCatsByIdUseCase(get()) }
+    factory { ToggleLikeUseCase(get()) } // TICKET-001
 
     // WorkManager
     single { WorkManager.getInstance(androidContext()) }
@@ -23,7 +25,7 @@ val appModule = module {
     worker { FilterWorker(get(), get(), get()) }
 
     // ViewModels
-    viewModel { MainViewModel(get()) }
+    viewModel { MainViewModel(get(), get()) }
 
     viewModel { params ->
         DetailsViewModel(

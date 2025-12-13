@@ -72,6 +72,9 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onElementClick = { elementId ->
                                     viewModel.onElementClick(elementId)
+                                },
+                                onToggleLike = { elementId ->
+                                    viewModel.onToggleLike(elementId)
                                 }
                             )
                         }
